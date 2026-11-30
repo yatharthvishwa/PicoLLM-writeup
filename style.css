@@ -1,0 +1,29 @@
+*{
+    box-sizing: border-box;
+}
+
+body{
+    max-width: 850px;
+    margin: auto;
+    padding: 20px;
+
+    color: #222;
+    background: #fff;
+
+}
+
+nav{
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+img{
+    width: 100%;
+    height: auto;
+    margin: 20px 0;
+}
+
+section{
+    margin-bottom: 50px;
+}
