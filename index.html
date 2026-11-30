@@ -25,11 +25,6 @@
 
     <main>
         <section class="hero">
-
-            <!-- <p class="category">
-                TINYTAPEOUT / FPGA
-            </p> -->
-
             <h1>
                 PicoLLM
             </h1>
@@ -71,7 +66,19 @@
                 </p>
 
                 <p>
-                    1.step_edge: receives the step signal ui[0]
+                    1.step_edge: receives the step signal ui[0], the input is asynchronous to the clock(meaning the the input doesnt depend on the clock), 
+                    so it passes through 2 flip flops that acts as a synchronizer, this is needed to prevent random/unknown behaviour of circuits downstream,
+                    a third flip flop remembers the previous value, and the output step_pulse is HIGH only when: INPUT is 1 AND PREVOUS VALUE WAS 0,
+                    this results in every time an input signal transitions from 0 to 1, the circuit outputs a 1 for the duration of a single clock,
+                    so no matter how long you hold the input it will only result in a single step
+
+                    2.LFSR: linear feedback shift register (8 bits) with feedback taps on bits 7,5,4 and 3 which gives a max length sequence of 255
+
+                    3.Transition table: 
+
+                    4.token register 
+
+                    5. ascii decoder:
                 </p>
 
 
