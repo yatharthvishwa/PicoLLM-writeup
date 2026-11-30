@@ -66,19 +66,25 @@
                 </p>
 
                 <p>
-                    1.step_edge: receives the step signal ui[0], the input is asynchronous to the clock(meaning the the input doesnt depend on the clock), 
+                    1. step_edge: receives the step signal ui[0], the input is asynchronous to the clock(meaning the the input doesnt depend on the clock), 
                     so it passes through 2 flip flops that acts as a synchronizer, this is needed to prevent random/unknown behaviour of circuits downstream,
                     a third flip flop remembers the previous value, and the output step_pulse is HIGH only when: INPUT is 1 AND PREVOUS VALUE WAS 0,
                     this results in every time an input signal transitions from 0 to 1, the circuit outputs a 1 for the duration of a single clock,
                     so no matter how long you hold the input it will only result in a single step
-
-                    2.LFSR: linear feedback shift register (8 bits) with feedback taps on bits 7,5,4 and 3 which gives a max length sequence of 255
-
-                    3.Transition table: 
-
-                    4.token register 
-
-                    5. ascii decoder:
+                </p>
+                <p>
+                    2. LFSR: linear feedback shift register (8 bits) with feedback taps on bits 7,5,4 and 3 which gives a max length sequence of 255
+                    ,when it resets its set to 0xA5, which is a non zero number as setting it to 0 will output 0 infinitely,this is what generates the psuedo random numbers
+                </p>
+                <p>
+                    3. Transition table: this is what decides the grammar, its purely a combinational circuit, the inputs are 3 bit words number and 1 bit coin, which combined together
+                    give 4 bit index, which is then used to output the next word with a lookup table
+                </p>
+                <p>
+                    4. token register: this is what holds the current word, its made of 3 flipflops and it loads the output when step_pulse in HIGH
+                </p>
+                <p>
+                    5. ascii decoder: this is also another combinational lookup, it converts the word number into the ASCII code of the word's first letter
                 </p>
 
 
@@ -96,7 +102,7 @@
                 <img src="assets/" alt="">
             </section>
 
-            <section>
+            <section id = "testing">
 
                 <h2>Testing</h2>
                 <p>
