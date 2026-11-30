@@ -15,7 +15,7 @@
         <nav>
 
             <a href="#overview"> Overview</a>
-            <a href="#architecture"> Architeture</a>
+            <a href="#architecture"> Architecture</a>
             <a href="#transitions"> Transitions</a>
             <a href="#testing"> Testing</a>
 
@@ -37,7 +37,6 @@
             <p class="intro">
 
                 a tiny bare bones language model made directly on silicon, made for hack club asic!!
-
             </p>
 
             <img src="assets/" alt="">
@@ -52,7 +51,14 @@
                 </p>
 
                 <p>
-                    tbd
+                    the chip hold the current word and each time the step input receives a pulse, it chooses the next word from a small hardwired table.
+                    the choice between the next allowed word is made by a psuedo random coin flip from an 8 bit linear feedback shift register(LFSR).
+                    repeating this chain the chip produces sentences that look random but always follow the grammar encoded in the table
+
+                </p>
+                
+                <p>
+                    for example: THE CAT SAT ON THE MAT .
                 </p>
 
             </section>
@@ -61,9 +67,11 @@
                 <h2>Architecture</h2>
 
                 <p>
-                    
-                    architecture explaination
+                    the architecture is split into 5 small modules connected by a top level module (tt_um_Pico_LLM) which provides the fixed TinyTapeout pin interface
+                </p>
 
+                <p>
+                    1.step_edge: receives the step signal ui[0]
                 </p>
 
 
