@@ -81,7 +81,8 @@
                     give 4 bit index, which is then used to output the next word with a lookup table
                 </p>
                 <p>
-                    4. token register: this is what holds the current word, its made of 3 flipflops and it loads the output when step_pulse in HIGH
+                    4. token register: this is what holds the current word, its made of 3 flipflops and it loads the next word when step_pulse in HIGH,it picks next from the table,
+                    otherwise the reset value sets the token to 0(THE),the register closes the feedback loop by feeding its output to the table and recieving the table's next output
                 </p>
                 <p>
                     5. ascii decoder: this is also another combinational lookup, it converts the word number into the ASCII code of the word's first letter
@@ -94,12 +95,22 @@
                 <h2>Transitions</h2>
 
                 <p>
-
-                    explaination on transitions
-
+                    the transitions are the entire 'knowledege' of the model, they define which word can follow which and as a result what sentences can the chip write!
                 </p>
 
-                <img src="assets/" alt="">
+                <img src="assets/table.jpg" alt="table">
+
+                <p>
+                    the row is choosen by the current word + coin(3+1 bit = 4 bit), with the coin as the LSB,so each word owns two neighbouring rows(even row for coin 0,odd for coin 1)
+                    example: when i press reset the token is 0(THE) and the LFSR is A5, whose 0th bit is 1, so {token + coin} = {000 + 1} = DOG, after this step the LFSR is 4A so coin is 0,
+                    so DOG + 0 coin = next word is SAT
+                </p>
+
+                <p>
+                    this exact thing is what is implemented in hardware in transistion table, this is what encodes the grammar, a sentence is started with THE, then CAT or DOG,then SAT or RAN,
+                    then full stop, or continues with ON, then either MAT or THE
+                </p>
+
             </section>
 
             <section id = "testing">
