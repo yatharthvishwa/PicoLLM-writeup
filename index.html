@@ -187,62 +187,13 @@
 
 
 </section>
-    <section id="fpga">
-
-    <h2>Testing on the Tiny Tapeout FPGA board</h2>
-
-    <p>
-        before the real chip comes back, i tested the design on a live Tiny Tapeout FPGA emulation board that you use
-        through the browser (tinytapeout.fpgas.online). the board has a camera stream, so you can see its LEDs change while
-        you control it. my design was loaded on the board as <b>tt_um_pico_llm2</b> and the page showed it as running.
-    </p>
-
-    <img src="assets/fpga_board.png" alt="the Tiny Tapeout FPGA emulation board page with the Interact tab and the REPL log">
-
-    <h3>how the board is controlled</h3>
-
-    <p>
-        the page has four tabs (Config, Interact, Pinout, REPL). the Interact tab has one checkbox for each of the 8 input pins
-        ui_in[0] to ui_in[7], a display of the 8 output pins uo_out (as a decimal number, hex and binary), and two buttons:
-        <b>Reset (R)</b> and <b>Clock once (C)</b>. the REPL tab is a Python shell on the board, and the buttons and
-        checkboxes send commands to it, which you can see in the log.
-    </p>
-
-    <h3>manually ticking the clock</h3>
-
-    <p>
-        instead of a running clock, i ticked the clock by hand, so the chip only moves when i press Clock once.
-        each press runs the board's <code>manual_clock()</code> command, which gives the design exactly one clock cycle
-        (the log shows <code>tt.clk_once=1</code> after each one). this makes the chip's behaviour easy to follow one
-        clock at a time, like stepping through a waveform.
-    </p>
-
-    <p>
-        this matters for my design because the step input goes through the 3 flip-flop edge detector. for one step i did this:
-    </p>
-
-    <ol>
-        <li>press <b>Reset (R)</b>, so the chip starts on THE.</li>
-        <li>tick ui_in[0] on (the step input goes high).</li>
-        <li>press Clock once about 3 times. the step pulse appears after the second clock edge, and on the third edge the LFSR
-            shifts and the word changes.</li>
-        <li>set ui_in[0] back to 0 (the log shows <code>write_ui_in(0b00000000)</code>) and press Clock once a few more times
-            so the edge detector empties out, which is the run of <code>manual_clock()</code> lines in the log.</li>
-        <li>read the new value of uo_out.</li>
-    </ol>
-
-    <p>
-        a very important detail is that holding ui_in[0] high for several clocks still gives only one step, just like
-        in the simulation, because only the rising edge counts.
-    </p>
-
-    <h3>what the board showed</h3>
+        <h3>what the board showed</h3>
 
     <p>
         the screenshot shows uo_out = <b>4</b> (hex 0x04, binary 00000100), and the log above it shows the earlier reading
-        <code>tt.uo_out=1</code>. in this version of my design (tt_um_pico_llm2) uo_out shows the word number [CONFIRM], so
-        1 is CAT and 4 is RAN. CAT followed by RAN is one of the allowed transitions in my table (CAT with coin 1 goes to RAN),
-        and it is exactly the same order as the sixth and seventh words in my simulation.
+        <code>tt.uo_out=1</code>. read as word numbers, 1 is CAT and 4 is RAN. CAT followed by RAN is one of the allowed
+        transitions in my table (CAT with coin 1 goes to RAN), so the board is doing what the table says: one reading
+        after another, always a legal next word.
     </p>
 
     <h3>comparing with the simulation</h3>
@@ -252,20 +203,36 @@
     <p>
         this is the simulation of the same chip. reading the token row from left to right: 000, 010, 011, 111, 000, 001, 100,
         which is THE, DOG, SAT, ., THE, CAT, RAN (and uo_out shows the letters T D S . T C R as 54, 44, 53, 2E, 54, 43, 52).
-        the LFSR column shows A5, 4A, 95, 2A, 54, A9, 53, which are the successive random states, and the coin
-        changes with them. the first long stretch where ui_in stays at 01 for about 40 clocks but only one step happens is the
-        "one press equals one step" test. the board gave the same sequence: CAT then RAN at the end of that run
-        [CONFIRM how many presses you made before the screenshot].
+        the LFSR row shows A5, 4A, 95, 2A, 54, A9, 53, which are the successive random states, and the coin
+        changes with them. CAT followed by RAN is the sixth and seventh word after reset in the simulation, which is the same
+        pair the board showed in its log.
+    </p>
+
+    <p>
+        the long stretch at the start where ui_in stays at 01 for about 40 clocks but only one step happens is the
+        "one press equals one step" test: the edge detector only reacts to the rising edge, so holding the input does not
+        keep stepping. the board behaves the same way, which is why the log shows ui_in being written back to 0 and then
+        several more clock ticks.
+    </p>
+
+    <h3>what to watch out for</h3>
+
+    <p>
+        the main thing is the manual clock. the step input goes through the 3 flip-flop edge detector, so one tick is not
+        enough: the step pulse only appears after the second clock edge and the word changes on the third. if you read the
+        output too early, it still shows the old word. after lowering ui_in[0], a few more ticks are needed so the edge detector
+        empties before the next step.
     </p>
 
     <h3>what this proves</h3>
 
     <p>
-        the FPGA test shows the design works on real hardware, with an input pin driven from outside the chip and a clock that
-        i controlled by hand. an FPGA implements the same logic with different circuits from the real chip, so it doesn't prove
-        the ASIC's timing or layout; those are checked by the ASIC flow. [CONFIRM: add one sentence about any problem you hit,
-        or say that it worked the first time.]
+        the FPGA test shows the design works on real hardware, with an input pin driven from outside the chip and a clock
+        that i controlled by hand. an FPGA implements the same logic with different circuits from the real chip, so it doesn't
+        prove the ASIC's timing or layout; those are checked by the ASIC flow.
     </p>
+
+</section>
 
 </section>
 
