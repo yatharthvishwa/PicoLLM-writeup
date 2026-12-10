@@ -113,18 +113,159 @@
 
             </section>
 
-            <section id = "testing">
+            <section id="testing">
 
-                <h2>Testing</h2>
-                <p>
+    <h2>Testing</h2>
 
-                    explaination on Testing
+    <p>
+        i tested the chip in layers, starting with each block on its own and ending with the whole chip,
+        so when something failed i knew which layer to look at. every test was also run against a deliberately
+        broken version of the design to make sure the test can actually fail, a test that has never failed proves nothing.
+    </p>
 
-                </p>
+    <h3>1. testing each block alone</h3>
 
-                <img src="assets/" alt="">
+    <p>
+        each module has its own small Verilog testbench, simulated with Icarus Verilog and checked in GTKWave.
+        a testbench is a fake world around the chip: it generates the clock, presses reset and the step button,
+        and then compares the outputs with what they should be.
+    </p>
 
-            </section>
+    <ul>
+        <li><b>step_edge:</b> three presses of different lengths (1, 20 and 3 clocks) must give exactly 3 pulses.
+            when i replaced the edge detector with a plain wire the long press gave 24 pulses and the test failed.</li>
+        <li><b>lfsr:</b> checks the reset value (A5), that the state holds when step is low, that the first steps match my
+            hand worked values (4A, 95, 2A), that the state is never zero, and that over 255 steps every state is different
+            and it comes back to the seed. when i removed one feedback tap the sequence repeated at step 93 instead of 255.</li>
+        <li><b>transition_table:</b> all 16 inputs are checked against a second copy of the table. with only 16 cases
+            the test covers everything.</li>
+        <li><b>token_register and ascii_decoder:</b> reset value, holding when there is no step, loading on a step,
+            and all 8 word numbers decoding to the right letters.</li>
+    </ul>
+
+    <img src="assets/test_pass_fail.png" alt="a passing test next to the same test failing after a deliberate bug">
+
+    <h3>2. testing the whole chip</h3>
+
+    <p>
+        the full chip is tested with cocotb, which lets me write the testbench in Python. the test drives the real pins:
+        it resets the chip, checks that it starts on THE with the letter T on the outputs, and checks that a very long
+        press (40 clocks) moves the chip exactly one step.
+    </p>
+
+    <p>
+        then it runs 1000 steps and after every step compares the chip against a <b>golden model</b>: the whole chip
+        rewritten in Python (the LFSR as integer maths and the table as a dictionary). the model and the Verilog share no
+        code, so a mistake like a wrong tap or shift is very unlikely to appear identically in both. if they ever disagree
+        the test stops and prints the step number where it happened.
+    </p>
+
+    <p>
+        the test also counts the coin values as a sanity check on the randomness. in my run the coin was 0 in 497 steps and
+        1 in 503 steps, very close to a fair coin.
+    </p>
+
+    <h3>3. static checks</h3>
+
+    <p>
+        Verilator lint (with -Wall) runs clean after i fixed two things: unused bits of the LFSR state that were not marked as
+        unused, and module names that did not match their file names. Yosys synthesis gives 46 cells: 14 flip-flops
+        (3 + 8 + 3, which matches my hand count) and 32 logic gates, and no latches. the LFSR shows 4 flip-flops resetting to 1
+        and 4 resetting to 0, which matches the seed 1010 0101.
+    </p>
+
+    <img src="assets/synthesis_stats.png" alt="Yosys cell counts per module">
+
+    <h3>4. automated checks</h3>
+
+    <p>
+        on every push, GitHub Actions runs the same cocotb test, builds the layout, runs Tiny Tapeout's precheck, and runs the
+        test again on the synthesized gates, which checks that the real hardware behaves like my code.
+    </p>
+
+
+</section>
+    <section id="fpga">
+
+    <h2>Testing on the Tiny Tapeout FPGA board</h2>
+
+    <p>
+        before the real chip comes back, i tested the design on a live Tiny Tapeout FPGA emulation board that you use
+        through the browser (tinytapeout.fpgas.online). the board has a camera stream, so you can see its LEDs change while
+        you control it. my design was loaded on the board as <b>tt_um_pico_llm2</b> and the page showed it as running.
+    </p>
+
+    <img src="assets/fpga_board.png" alt="the Tiny Tapeout FPGA emulation board page with the Interact tab and the REPL log">
+
+    <h3>how the board is controlled</h3>
+
+    <p>
+        the page has four tabs (Config, Interact, Pinout, REPL). the Interact tab has one checkbox for each of the 8 input pins
+        ui_in[0] to ui_in[7], a display of the 8 output pins uo_out (as a decimal number, hex and binary), and two buttons:
+        <b>Reset (R)</b> and <b>Clock once (C)</b>. the REPL tab is a Python shell on the board, and the buttons and
+        checkboxes send commands to it, which you can see in the log.
+    </p>
+
+    <h3>manually ticking the clock</h3>
+
+    <p>
+        instead of a running clock, i ticked the clock by hand, so the chip only moves when i press Clock once.
+        each press runs the board's <code>manual_clock()</code> command, which gives the design exactly one clock cycle
+        (the log shows <code>tt.clk_once=1</code> after each one). this makes the chip's behaviour easy to follow one
+        clock at a time, like stepping through a waveform.
+    </p>
+
+    <p>
+        this matters for my design because the step input goes through the 3 flip-flop edge detector. for one step i did this:
+    </p>
+
+    <ol>
+        <li>press <b>Reset (R)</b>, so the chip starts on THE.</li>
+        <li>tick ui_in[0] on (the step input goes high).</li>
+        <li>press Clock once about 3 times. the step pulse appears after the second clock edge, and on the third edge the LFSR
+            shifts and the word changes.</li>
+        <li>set ui_in[0] back to 0 (the log shows <code>write_ui_in(0b00000000)</code>) and press Clock once a few more times
+            so the edge detector empties out, which is the run of <code>manual_clock()</code> lines in the log.</li>
+        <li>read the new value of uo_out.</li>
+    </ol>
+
+    <p>
+        a very important detail is that holding ui_in[0] high for several clocks still gives only one step, just like
+        in the simulation, because only the rising edge counts.
+    </p>
+
+    <h3>what the board showed</h3>
+
+    <p>
+        the screenshot shows uo_out = <b>4</b> (hex 0x04, binary 00000100), and the log above it shows the earlier reading
+        <code>tt.uo_out=1</code>. in this version of my design (tt_um_pico_llm2) uo_out shows the word number [CONFIRM], so
+        1 is CAT and 4 is RAN. CAT followed by RAN is one of the allowed transitions in my table (CAT with coin 1 goes to RAN),
+        and it is exactly the same order as the sixth and seventh words in my simulation.
+    </p>
+
+    <h3>comparing with the simulation</h3>
+
+    <img src="assets/sim_waveform.png" alt="GTKWave waveform of the simulation: step, lfsr_state, token and uo_out for the first 8 steps">
+
+    <p>
+        this is the simulation of the same chip. reading the token row from left to right: 000, 010, 011, 111, 000, 001, 100,
+        which is THE, DOG, SAT, ., THE, CAT, RAN (and uo_out shows the letters T D S . T C R as 54, 44, 53, 2E, 54, 43, 52).
+        the LFSR column shows A5, 4A, 95, 2A, 54, A9, 53, which are the successive random states, and the coin
+        changes with them. the first long stretch where ui_in stays at 01 for about 40 clocks but only one step happens is the
+        "one press equals one step" test. the board gave the same sequence: CAT then RAN at the end of that run
+        [CONFIRM how many presses you made before the screenshot].
+    </p>
+
+    <h3>what this proves</h3>
+
+    <p>
+        the FPGA test shows the design works on real hardware, with an input pin driven from outside the chip and a clock that
+        i controlled by hand. an FPGA implements the same logic with different circuits from the real chip, so it doesn't prove
+        the ASIC's timing or layout; those are checked by the ASIC flow. [CONFIRM: add one sentence about any problem you hit,
+        or say that it worked the first time.]
+    </p>
+
+</section>
 
 
         </section>
